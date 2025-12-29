@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neo City 2084 - Futuristic 3D Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Orbitron', monospace;
+            overflow: hidden;
+            background: #000;
+            color: #0ff;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        #container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Futuristic UI Elements */
+        .joystick-container {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 140px;
+            height: 140px;
+            pointer-events: auto;
+        }
+
+        .joystick-base {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.1), rgba(0, 100, 255, 0.2));
+            border-radius: 50%;
+            border: 2px solid rgba(0, 255, 255, 0.5);
+            box-shadow: 
+                0 0 20px rgba(0, 255, 255, 0.3),
+                inset 0 0 30px rgba(0, 200, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .joystick-stick {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70px;
+            height: 70px;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.7), rgba(0, 100, 255, 0.9));
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 
+                0 0 15px rgba(0, 255, 255, 0.8),
+                inset 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .action-button {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 0, 255, 0.7), rgba(150, 0, 255, 0.9));
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            backdrop-filter: blur(10px);
+            box-shadow: 
+                0 0 25px rgba(255, 0, 255, 0.6),
+                inset 0 0 15px rgba(255, 255, 255, 0.3);
+            transition: all 0.1s;
+            text-align: center;
+            padding: 5px;
+            text-shadow: 0 0 10px rgba(255, 0, 255, 0.8);
+        }
+
+        .action-button:active {
+            transform: scale(0.9);
+            box-shadow: 
+                0 0 35px rgba(255, 0, 255, 0.9),
+                inset 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        .camera-button {
+            position: absolute;
+            bottom: 150px;
+            right: 30px;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 255, 0, 0.7), rgba(0, 150, 0, 0.9));
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            backdrop-filter: blur(10px);
+            box-shadow: 
+                0 0 20px rgba(0, 255, 0, 0.6),
+                inset 0 0 15px rgba(255, 255, 255, 0.3);
+            transition: all 0.1s;
+            text-align: center;
+            padding: 5px;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.8);
+        }
+
+        .camera-button:active {
+            transform: scale(0.9);
+            box-shadow: 
+                0 0 30px rgba(0, 255, 0, 0.9),
+                inset 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        .fly-button {
+            position: absolute;
+            bottom: 270px;
+            right: 30px;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 165, 0, 0.7), rgba(200, 100, 0, 0.9));
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            backdrop-filter: blur(10px);
+            box-shadow: 
+                0 0 20px rgba(255, 165, 0, 0.6),
+                inset 0 0 15px rgba(255, 255, 255, 0.3);
+            transition: all 0.1s;
+            text-align: center;
+            padding: 5px;
+            text-shadow: 0 0 10px rgba(255, 165, 0, 0.8);
+        }
+
+        .fly-button:active {
+            transform: scale(0.9);
+            box-shadow: 
+                0 0 30px rgba(255, 165, 0, 0.9),
+                inset 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent);
+        }
+
+        .hud-panel {
+            background: rgba(0, 20, 40, 0.8);
+            padding: 15px 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            min-width: 180px;
+            box-shadow: 
+                0 0 20px rgba(0, 100, 255, 0.3),
+                inset 0 0 20px rgba(0, 100, 255, 0.1);
+        }
+
+        .hud-title {
+            color: #0ff;
+            font-size: 12px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .hud-value {
+            color: #fff;
+            font-size: 16px;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.7);
+        }
+
+        .mode-indicator {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 20, 40, 0.9);
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border: 1px solid rgba(0, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            box-shadow: 
+                0 0 30px rgba(0, 150, 255, 0.4),
+                inset 0 0 20px rgba(0, 100, 255, 0.2);
+            font-size: 14px;
+        }
+
+        #loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.5s;
+        }
+
+        .loader {
+            width: 80px;
+            height: 80px;
+            border: 5px solid transparent;
+            border-top: 5px solid #0ff;
+            border-right: 5px solid #f0f;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 30px;
+            box-shadow: 
+                0 0 30px rgba(0, 255, 255, 0.5),
+                0 0 30px rgba(255, 0, 255, 0.5) inset;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 24px;
+            color: #0ff;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+            margin-bottom: 20px;
+            letter-spacing: 3px;
+        }
+
+        .loading-subtext {
+            font-size: 14px;
+            color: #8af;
+            text-align: center;
+            max-width: 300px;
+            line-height: 1.5;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 180px;
+            left: 20px;
+            right: 20px;
+            background: rgba(0, 10, 30, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 14px;
+            line-height: 1.6;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            backdrop-filter: blur(10px);
+            pointer-events: none;
+            box-shadow: 
+                0 0 30px rgba(0, 100, 255, 0.3),
+                inset 0 0 20px rgba(0, 100, 255, 0.1);
+        }
+
+        .notification {
+            position: absolute;
+            bottom: 400px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 30, 60, 0.95);
+            padding: 20px 30px;
+            border-radius: 12px;
+            border-left: 5px solid #0ff;
+            font-size: 14px;
+            max-width: 85%;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            backdrop-filter: blur(10px);
+            box-shadow: 
+                0 0 40px rgba(0, 150, 255, 0.5),
+                inset 0 0 20px rgba(0, 100, 255, 0.2);
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, rgba(0, 255, 255, 0.8), transparent);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+            animation: scan 3s linear infinite;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="container">
+        <div id="loading">
+            <div class="loader"></div>
+            <div class="loading-text">NEO CITY 2084</div>
+            <div class="loading-subtext">Initializing quantum simulation... Loading neon grid...</div>
+        </div>
+        
+        <div class="particles" id="particles"></div>
+        <div class="scan-line"></div>
+        
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui">
+            <div id="hud">
+                <div class="hud-panel">
+                    <div class="hud-title">Mode</div>
+                    <div class="hud-value" id="modeText">HOVER WALK</div>
+                    <div class="hud-title">Vehicle</div>
+                    <div class="hud-value" id="vehicleText">NONE</div>
+                </div>
+                <div class="hud-panel">
+                    <div class="hud-title">Coordinates</div>
+                    <div class="hud-value" id="positionText">X: 0.0 Y: 0.0 Z: 0.0</div>
+                    <div class="hud-title">Velocity</div>
+                    <div class="hud-value" id="speedText">0.0 m/s</div>
+                </div>
+            </div>
+            
+            <div class="mode-indicator" id="modeIndicator">HOVER WALK MODE</div>
+            
+            <div class="joystick-container" id="joystickContainer">
+                <div class="joystick-base" id="joystickBase"></div>
+                <div class="joystick-stick" id="joystickStick"></div>
+            </div>
+            
+            <div class="action-button" id="actionButton">BOARD/EXIT VEHICLE</div>
+            
+            <div class="camera-button" id="cameraButton">CAMERA MODE</div>
+            
+            <div class="fly-button" id="flyButton">HOVER/JUMP</div>
+            
+            <div id="instructions">
+                Use joystick for movement. Approach flying vehicles to board. Switch camera modes for different views. Use HOVER/JUMP for vertical movement.
+            </div>
+            
+            <div class="notification" id="notification"></div>
+        </div>
+    </div>
+
+    <script>
+        // Main Three.js variables
+        let scene, camera, renderer;
+        let character, currentVehicle = null;
+        let joystickActive = false;
+        let joystickVector = { x: 0, y: 0 };
+        let isInVehicle = false;
+        let cameraMode = 0; // 0 = third person, 1 = first person, 2 = cinematic
+        let isFlying = false;
+        let verticalVelocity = 0;
+        let vehicles = [];
+        let buildings = [];
+        let flyingCars = [];
+        let holograms = [];
+        let particleSystem;
+        let clock = new THREE.Clock();
+        
+        // DOM elements
+        const gameCanvas = document.getElementById('gameCanvas');
+        const loadingScreen = document.getElementById('loading');
+        const joystickBase = document.getElementById('joystickBase');
+        const joystickStick = document.getElementById('joystickStick');
+        const actionButton = document.getElementById('actionButton');
+        const cameraButton = document.getElementById('cameraButton');
+        const flyButton = document.getElementById('flyButton');
+        const modeText = document.getElementById('modeText');
+        const vehicleText = document.getElementById('vehicleText');
+        const positionText = document.getElementById('positionText');
+        const speedText = document.getElementById('speedText');
+        const modeIndicator = document.getElementById('modeIndicator');
+        const notification = document.getElementById('notification');
+        const particlesContainer = document.getElementById('particles');
+        
+        // Initialize the scene
+        function init() {
+            // Check for WebGL support
+            if (!detectWebGL()) {
+                alert("WebGL is required for this experience. Please use a modern browser with WebGL support.");
+                return;
+            }
+            
+            // Create scene with black background
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x000010, 10, 300);
+            
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+            camera.position.set(0, 10, 20);
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: gameCanvas, 
+                antialias: true,
+                alpha: true
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.setClearColor(0x000000, 1);
+            
+            // Add lights
+            const ambientLight = new THREE.AmbientLight(0x444444);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(100, 300, 200);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            scene.add(directionalLight);
+            
+            // Add neon city lights
+            const neonLight1 = new THREE.PointLight(0x00ffff, 1, 100);
+            neonLight1.position.set(50, 20, 50);
+            scene.add(neonLight1);
+            
+            const neonLight2 = new THREE.PointLight(0xff00ff, 1, 100);
+            neonLight2.position.set(-50, 20, -50);
+            scene.add(neonLight2);
+            
+            // Create futuristic ground
+            createFuturisticGround();
+            
+            // Create futuristic buildings
+            createFuturisticBuildings();
+            
+            // Create flying vehicles
+            createFlyingVehicles();
+            
+            // Create holograms
+            createHolograms();
+            
+            // Create character
+            createFuturisticCharacter();
+            
+            // Create particle system
+            createParticleSystem();
+            
+            // Setup touch controls
+            setupTouchControls();
+            
+            // Setup event listeners
+            window.addEventListener('resize', onWindowResize);
+            actionButton.addEventListener('touchstart', handleAction);
+            cameraButton.addEventListener('touchstart', toggleCameraMode);
+            flyButton.addEventListener('touchstart', toggleFlying);
+            
+            // Create background particles
+            createBackgroundParticles();
+            
+            // Hide loading screen
+            setTimeout(() => {
+                loadingScreen.style.opacity = '0';
+                setTimeout(() => {
+                    loadingScreen.style.display = 'none';
+                }, 500);
+            }, 2000);
+            
+            // Start animation loop
+            animate();
+        }
+        
+        // Check WebGL support
+        function detectWebGL() {
+            try {
+                const canvas = document.createElement('canvas');
+                return !!(window.WebGLRenderingContext && 
+                    (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));
+            } catch (e) {
+                return false;
+            }
+        }
+        
+        // Create futuristic ground
+        function createFuturisticGround() {
+            // Main ground
+            const groundGeometry = new THREE.PlaneGeometry(500, 500);
+            const groundMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x001122,
+                emissive: 0x001133,
+                metalness: 0.8,
+                roughness: 0.2
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            // Grid pattern on ground
+            const gridGeometry = new THREE.PlaneGeometry(500, 500, 100, 100);
+            const gridMaterial = new THREE.LineBasicMaterial({ 
+                color: 0x00aaff,
+                transparent: true,
+                opacity: 0.1
+            });
+            const grid = new THREE.LineSegments(
+                new THREE.WireframeGeometry(gridGeometry),
+                gridMaterial
+            );
+            grid.rotation.x = -Math.PI / 2;
+            grid.position.y = 0.01;
+            scene.add(grid);
+            
+            // Glowing road
+            const roadGeometry = new THREE.BoxGeometry(200, 0.2, 30);
+            const roadMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x111122,
+                emissive: 0x111144,
+                metalness: 0.9,
+                roughness: 0.1
+            });
+            const road = new THREE.Mesh(roadGeometry, roadMaterial);
+            road.position.y = 0.1;
+            road.receiveShadow = true;
+            scene.add(road);
+            
